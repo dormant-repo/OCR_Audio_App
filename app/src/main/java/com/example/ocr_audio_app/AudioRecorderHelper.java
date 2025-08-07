@@ -1,0 +1,81 @@
+
+package com.example.ocr_audio_app;
+
+import android.content.Context;
+import android.content.Intent;
+import android.os.Bundle;
+import android.speech.RecognitionListener;
+import android.speech.RecognizerIntent;
+import android.speech.SpeechRecognizer;
+import android.util.Log;
+
+import java.util.ArrayList;
+import java.util.Locale;
+import java.util.function.Consumer;
+
+public class AudioRecorderHelper {
+    private boolean isRecording = false;
+    private final Context context;
+    private final Consumer<String> onResult;
+    private SpeechRecognizer recognizer;
+
+    public AudioRecorderHelper(Context context, Consumer<String> onResult) {
+        this.context = context;
+        this.onResult = onResult;
+
+
+
+
+
+
+    }
+
+    public void toggleRecording() {
+        if (isRecording) {
+            stopRecognition();
+        } else {
+            startRecognition();
+        }
+        isRecording = !isRecording;
+    }
+
+    private void startRecognition() {
+        recognizer = SpeechRecognizer.createSpeechRecognizer(context);
+        recognizer.setRecognitionListener(new RecognitionListener() {
+            @Override public void onReadyForSpeech(Bundle params) {}
+            @Override public void onBeginningOfSpeech() {}
+            @Override public void onRmsChanged(float rmsdB) {}
+            @Override public void onBufferReceived(byte[] buffer) {}
+            @Override public void onEndOfSpeech() {}
+            @Override public void onError(int error) {
+                Log.e("STT", "Recognition error: " + error);
+                onResult.accept("Speech recognition failed");
+            }
+
+            @Override
+            public void onResults(Bundle results) {
+                ArrayList<String> matches = results.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION);
+                if (matches != null && !matches.isEmpty()) {
+                    onResult.accept(matches.get(0));
+                } else {
+                    onResult.accept("No speech detected");
+                }
+            }
+
+            @Override public void onPartialResults(Bundle partialResults) {}
+            @Override public void onEvent(int eventType, Bundle params) {}
+        });
+
+        Intent intent = new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH);
+        intent.putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM);
+        intent.putExtra(RecognizerIntent.EXTRA_LANGUAGE, Locale.getDefault());
+        recognizer.startListening(intent);
+    }
+
+    private void stopRecognition() {
+        if (recognizer != null) {
+            recognizer.stopListening();
+            recognizer.destroy();
+        }
+    }
+}
